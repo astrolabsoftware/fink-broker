@@ -185,7 +185,7 @@ assert "stops at 20:00 UTC" "20:00" \
     "$(echo "$out" | yq -r 'select(.kind == "WorkflowTemplate") | .spec.templates[] | select(.name == "guard") | .container.args[4]')"
 assert "no default night: a catch-up names its night" "null" \
     "$(echo "$out" | yq -r 'select(.kind == "WorkflowTemplate") | .spec.arguments.parameters[] | select(.name == "night") | .value')"
-assert "report once the run has stopped" "30_20_*_*_*" \
+assert "report once the run has stopped" "30_21_*_*_*" \
     "$(echo "$out" | yq -r 'select(.kind == "CronJob" and .metadata.name == "report") | .spec.schedule' | grep -v '^---$' | tr ' ' '_')"
 
 # --- fink-broker chart -----------------------------------------------------
