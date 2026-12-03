@@ -16,8 +16,6 @@ FINK_BROKER_IMAGES_SRC_DIR="$ASTROLAB_DIR/fink-broker-images"
 FINK_ALERT_SIM_SRC_DIR="$ASTROLAB_DIR/fink-alert-simulator"
 FINKCTL_SRC_DIR="$ASTROLAB_DIR/finkctl"
 
-export FINKCONFIG=$FINK_BROKER_SRC_DIR/e2e/finkconfig_noscience
-
 alias cdfa="cd $FINK_ALERT_SIM_SRC_DIR"
 alias cdfb="cd $FINK_BROKER_SRC_DIR"
 alias cdfbi="cd $FINK_BROKER_IMAGES_SRC_DIR"
