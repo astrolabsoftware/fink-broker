@@ -50,7 +50,7 @@ from fink_broker.common.spark_utils import (
     wait_for_filesystem,
     wait_for_kafka,
 )
-from fink_broker.common.distribution_utils import push_to_kafka
+from fink_broker.common.distribution_utils import counting_topic_name, push_to_kafka
 from fink_broker.common.logging_utils import init_logger
 from fink_utils.spark.utils import concat_col
 from fink_utils.spark.utils import apply_user_defined_filter
@@ -263,7 +263,7 @@ def main():
         disqueries.append(disquery)
 
     # Special filter to count alerts
-    topicname = "fink_ztf_{}".format(args.night)
+    topicname = counting_topic_name(args.substream_prefix, "ztf", args.night)
     disquery = push_to_kafka(
         df,
         topicname,
