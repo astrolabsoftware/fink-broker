@@ -110,8 +110,36 @@ for file in $FILES; do
     fi
 done
 
+YEAR=${NIGHT:0:4}
+MONTH=${NIGHT:4:2}
+DAY=${NIGHT:6:2}
+
 if [[ -z "$MESSAGE" ]]; then
-    broadcastMessage "[${SURVEY}] All OK for $NIGHT"
+    # At this point we know there is no problem found
+    # So we check if data arrived
+    DATA_MESSAGE=""
+    isRawEmpty=$(hdfs dfs -count online/raw/${NIGHT} 2> /dev/null | awk '{print $2}')
+    if [[ $isRawEmpty > 0 ]]; then
+        # Good we have raw data - check if we have science data
+        isSciEmpty=$(hdfs dfs -count online/science/${NIGHT} 2> /dev/null | awk '{print $2}')
+        if [[ $isSciEmpty > 0 ]]; then
+            # we have raw & science data
+            DATA_MESSAGE+="[${SURVEY}] $NIGHT is ongoing with no problem $newline"
+        else
+            # We have raw data but not science
+            DATA_MESSAGE+="[${SURVEY}] $NIGHT raw data is present, but science is missing $newline"
+        fi
+    else
+        # check data has not been aggregated
+        isAggEmpty=$(hdfs dfs -count archive/science/year=${YEAR}/month=${MONTH}/day=${DAY} 2> /dev/null | awk '{print $2}')
+        if [[ $isAggEmpty > 0 ]]; then
+            # We have aggregated data
+            DATA_MESSAGE+="[${SURVEY}] $NIGHT is complete $newline"
+        else
+            DATA_MESSAGE+="[${SURVEY}] $NIGHT data did not arrive $newline"
+        fi
+    fi
+    broadcastMessage "${DATA_MESSAGE}"
 else
     broadcastMessage "$MESSAGE"
 fi
