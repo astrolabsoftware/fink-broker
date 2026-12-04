@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright 2019-2025 AstroLab Software
+# Copyright 2019-2026 AstroLab Software
 # Author: Julien Peloton
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,7 +15,7 @@
 # limitations under the License.
 source ${HOME}/.bash_profile
 
-message_help="./check_results <--night NIGHT> <--telegram>"
+message_help="./check_results <--night NIGHT> <--survey SURVEY> <--telegram>"
 
 # Grab the command line arguments
 while [ "$#" -gt 0 ]; do
@@ -26,6 +26,10 @@ while [ "$#" -gt 0 ]; do
         ;;
     --night)
         NIGHT="$2"
+        shift 2
+        ;;
+    --survey)
+        SURVEY="$2"
         shift 2
         ;;
     --telegram)
@@ -47,10 +51,15 @@ if [[ -z "$NIGHT" ]]; then
     NIGHT=$(date +"%Y%m%d")
 fi
 
+if [[ -z "$SURVEY" ]]; then
+    echo "You need to set --survey to ztf or rubin"
+    exit
+fi
+
 FILES=$(/usr/bin/ls "$FINK_HOME"/broker_logs/*"${NIGHT}"*)
 
 if [[ -z "$FILES" ]]; then
-    broadcastMessage "[Rubin] Nothing found for $NIGHT"
+    broadcastMessage "[${SURVEY}] Nothing found for $NIGHT"
     exit
 fi
 
@@ -59,27 +68,37 @@ MESSAGE=""
 for file in $FILES; do
     isPythonProblem=$(grep -n Traceback "$file")
     if [[ $isPythonProblem != "" ]]; then
-        MESSAGE+="[Rubin] SPARK FAILURE: $(basename $file) $newline"
+        MESSAGE+="[${SURVEY}] SPARK FAILURE: $(basename $file) $newline"
+    fi
+
+    isPythonBuildProblem=$(grep -n "error: \[Errno 2\] No such file or directory" "$file")
+    if [[ $isPythonBuildProblem != "" ]]; then
+        MESSAGE+="[${SURVEY}] PYTHON BUILD FAILURE: $(basename $file) $newline"
     fi
 
     isJsonProblem=$(grep -n JSONDecodeError "$file")
     if [[ $isJsonProblem != "" ]]; then
-        MESSAGE+="[Rubin] JSON FAILURE: $(basename $file) $newline"
+        MESSAGE+="[${SURVEY}] JSON FAILURE: $(basename $file) $newline"
     fi
 
     isHdfsProblem=$(grep -n "Name node is in safe mode" "$file")
     if [[ $isHdfsProblem != "" ]]; then
-        MESSAGE+="[Rubin] HDFS FAILURE: $(basename $file) $newline"
+        MESSAGE+="[${SURVEY}] HDFS FAILURE: $(basename $file) $newline"
     fi
 
     isHdfsProblem=$(grep -n "Dead nodes" "$file")
     if [[ $isHdfsProblem != "" ]]; then
-        MESSAGE+="[Rubin] HDFS FAILURE: $(basename $file) $newline"
+        MESSAGE+="[${SURVEY}] HDFS FAILURE: $(basename $file) $newline"
+    fi
+
+    isDiskProblem=$(grep -n "No space left on device" "$file")
+    if [[ $isDiskProblem != "" ]]; then
+        MESSAGE+="[${SURVEY}] LOCALHOME IS FULL: $(basename $file) $newline"
     fi
 
     isHbaseProblem=$(grep -n "RetriesExhaustedWithDetailsException" "$file")
     if [[ $isHbaseProblem != "" ]]; then
-        MESSAGE+="[Rubin] HBase FAILURE: $(basename $file) $newline"
+        MESSAGE+="[${SURVEY}] HBase FAILURE: $(basename $file) $newline"
         hasProcessed=$(grep -n "alerts pushed to HBase" "$file")
         if [[ $hasProcessed != "" ]]; then
             MESSAGE+="|--> PUSHED OK $newline"
@@ -92,7 +111,7 @@ for file in $FILES; do
 done
 
 if [[ -z "$MESSAGE" ]]; then
-    broadcastMessage "[Rubin] All OK for $NIGHT"
+    broadcastMessage "[${SURVEY}] All OK for $NIGHT"
 else
     broadcastMessage "$MESSAGE"
 fi
