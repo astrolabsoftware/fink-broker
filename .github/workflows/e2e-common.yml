@@ -168,7 +168,7 @@ jobs:
       - name: Run the night
         id: run_night
         run: |
-          night=$(finkctl get sim-night --timeout 5m)
+          night=$(./e2e/finkctl-in-cluster.sh get sim-night --timeout 5m)
           ./e2e/catchup.sh -n "$night"
       - name: Check results
         id: check_results
@@ -177,8 +177,8 @@ jobs:
       # Separate step so a failure names itself: the broker produced its
       # topics, but the alerts cannot be accounted for end to end. HDFS only.
       # The chart's own CronJob runs the report: this exercises its image, its
-      # ServiceAccount, the Role letting it exec into the Kafka pods, and the
-      # arguments Helm renders for it.
+      # ServiceAccount, the Kafka credentials it reads from the JAAS secret,
+      # and the arguments Helm renders for it.
       - name: Check report CronJob
         id: check_report
         if: ${{ matrix.storage == 'hdfs' }}

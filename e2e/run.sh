@@ -128,7 +128,7 @@ fi
 echo "Phase: Night Run"
 echo "Run the night through the WorkflowTemplate, as any catch-up."
 echo "Its night is the one of the topic written by the simulator."
-night=$(finkctl get sim-night --timeout 5m)
+night=$($DIR/finkctl-in-cluster.sh get sim-night --timeout 5m)
 if ! $DIR/catchup.sh -n "$night"; then
     echo "ERROR: Night submission failed" 1>&2
     exit 1
