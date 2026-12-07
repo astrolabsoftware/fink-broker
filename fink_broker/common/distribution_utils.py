@@ -89,6 +89,37 @@ def get_kafka_df(df: DataFrame, key: str, elasticc: bool = False) -> DataFrame:
     return df_kafka
 
 
+def counting_topic_name(prefix: str, survey: str, night: str) -> str:
+    """Name of the per-night topic that receives every distributed alert
+
+    It shares the prefix of the filter topics, so that a broker distributing
+    to a Kafka cluster shared with another broker, under its own prefix
+    (e.g. k8s_fink_), does not write to the counting topic of the other one.
+
+    Parameters
+    ----------
+    prefix: str
+        Prefix of the distributed topics (-substream_prefix)
+    survey: str
+        Survey name, e.g. ztf
+    night: str
+        Observing night, YYYYMMDD
+
+    Returns
+    -------
+    out: str
+        <prefix><survey>_<night>
+
+    Examples
+    --------
+    >>> counting_topic_name("fink_", "ztf", "20261130")
+    'fink_ztf_20261130'
+    >>> counting_topic_name("k8s_fink_", "ztf", "20261130")
+    'k8s_fink_ztf_20261130'
+    """
+    return "{}{}_{}".format(prefix, survey, night)
+
+
 def push_to_kafka(
     df_in, topicname, cnames, checkpointpath_kafka, tinterval, kafka_cfg, npart=None
 ):

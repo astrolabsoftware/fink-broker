@@ -261,6 +261,26 @@ assert "report namenode" "nn0:8020,nn1:8020" "$(report_namenode "$out")"
 assert "SPARK_USER kept" "185 185 185 185 185 185" \
     "$(wf_jobs "$out" '(.spec.driver.env[], .spec.executor.env[]) | select(.name == "SPARK_USER") | .value')"
 
+echo "== fink-broker: distribution Kafka security"
+# Secret volume, its mount and the JAAS login option of the distribution:
+# what the executors need for SCRAM, and must not ask for without it.
+jaas() {
+    echo "$1" | yq -r '.spec.volumes[]? | .secret.secretName'
+    echo "$1" | yq -r '.spec.executor.volumeMounts[]? | .mountPath'
+    echo "$1" | yq -r '.spec.executor.javaOptions | test("kafka-jaas.conf")'
+}
+manifest=$(wf_manifest "$(chart)" distribution)
+assert "SASL_PLAINTEXT by default: JAAS secret mounted and loaded" \
+    "fink-kafka-jaas /etc/fink-broker true" "$(jaas "$manifest")"
+# A Kafka cluster outside the cluster, shared with production (IJCLab)
+manifest=$(wf_manifest "$(chart --set distribution.kafka.kafka_security_protocol=PLAINTEXT \
+    --set distribution.kafka.out_sockets=kafka.example:24499 \
+    --set distribution.kafka.substream_prefix=k8s_fink_)" distribution)
+assert "PLAINTEXT: no JAAS secret, mount nor login option" "false" "$(jaas "$manifest")"
+assert "PLAINTEXT: protocol, servers and topic prefix" "PLAINTEXT kafka.example:24499 k8s_fink_" \
+    "$(for a in -kafka_security_protocol -distribution_servers -substream_prefix; do
+           manifest_arg "$manifest" "$a"; done)"
+
 echo "== fink-broker: WorkflowTemplate running a night"
 out=$(chart --set online_data_prefix=hdfs://nn.example:8020///user/185)
 assert "template name" "night" "$(echo "$out" | names WorkflowTemplate)"

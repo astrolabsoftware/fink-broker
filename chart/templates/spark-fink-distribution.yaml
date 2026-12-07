@@ -1,4 +1,5 @@
 {{- define "fink.distribution.spec" -}}
+{{- $sasl := eq .Values.distribution.kafka.kafka_security_protocol "SASL_PLAINTEXT" }}
 {{- include "fink.common" . }}
 mainApplicationFile: local:///home/fink/fink-broker/bin/ztf/distribute.py
 arguments: {{- include "fink.commonargs" . | nindent 2 }}
@@ -13,10 +14,13 @@ sparkVersion: "3.5.9"
 sparkConf: {{- include "fink.sparkconf" . | nindent 2 }}
   # Executors named after the run, like its driver and step pods
   spark.kubernetes.executor.podNamePrefix: "{{ "{{workflow.name}}" }}-distribution"
+{{- if $sasl }}
+{{- /* SCRAM credentials of the in-cluster Kafka; a PLAINTEXT cluster needs none */}}
 volumes:
 - name: kafka-secret
   secret:
     secretName: fink-kafka-jaas
+{{- end }}
 driver:
   cores: {{ tpl .Values.distribution.cores . }}
   coreRequest: "{{ tpl .Values.distribution.coreRequest . }}"
@@ -40,12 +44,14 @@ executor:
   {{- end }}
   memory: "{{ tpl .Values.distribution.memory . }}"
   instances: {{ tpl .Values.distribution.instances . }}
-  javaOptions: "-Djava.security.auth.login.config=/etc/fink-broker/kafka-jaas.conf -Dcom.amazonaws.sdk.disableCertChecking=true"
+  javaOptions: "{{ if $sasl }}-Djava.security.auth.login.config=/etc/fink-broker/kafka-jaas.conf {{ end }}-Dcom.amazonaws.sdk.disableCertChecking=true"
   labels:
     version: 3.5.9
+  {{- if $sasl }}
   volumeMounts:
   - name: kafka-secret
     mountPath: /etc/fink-broker
+  {{- end }}
 {{- if eq .Values.monitoring.enabled true }}
 monitoring:
   exposeDriverMetrics: true
