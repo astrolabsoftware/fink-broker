@@ -195,15 +195,25 @@ chart() {
 }
 
 # Resources tied to HDFS: the pre-install Job creating /user/185 through the
-# in-cluster Stackable namenode, and the report, which reads HDFS directly and
-# execs into the Kafka pods only (RBAC in the kafka namespace).
+# in-cluster Stackable namenode, and the report, which reads HDFS and Kafka
+# directly (no Kubernetes RBAC).
 hdfs_bound() {
     echo "$1" | yq -r 'select(.kind == "Job" or .kind == "CronJob" or .metadata.name == "fink-report") | .kind + "/" + .metadata.name'
 }
 
 # Namespaces the report is granted rights in.
 report_rbac_namespaces() {
-    echo "$1" | yq -r 'select(.kind == "Role" and .metadata.name == "fink-report") | .metadata.namespace'
+    echo "$1" | yq -r 'select((.kind == "Role" or .kind == "RoleBinding") and .metadata.name == "fink-report") | .metadata.namespace'
+}
+
+# Value following an option in the report arguments.
+report_arg() {
+    echo "$1" | yq -r 'select(.kind == "CronJob" and .metadata.name == "report") | .spec.jobTemplate.spec.template.spec.containers[0].args as $a | $a | to_entries[] | select(.value == "'"$2"'") | $a[.key + 1]'
+}
+
+# Report env: name=secret/key for each variable read from a secret.
+report_secret_env() {
+    echo "$1" | yq -r 'select(.kind == "CronJob" and .metadata.name == "report") | .spec.jobTemplate.spec.template.spec.containers[0].env[]? | .name + "=" + .valueFrom.secretKeyRef.name + "/" + .valueFrom.secretKeyRef.key'
 }
 
 # NameNode address(es) passed to the report.
@@ -213,13 +223,13 @@ report_namenode() {
 
 echo "== fink-broker: in-cluster HDFS"
 out=$(chart)
-assert "hdfs-bound resources" "Job/hdfs-init CronJob/report ServiceAccount/fink-report Role/fink-report RoleBinding/fink-report" "$(hdfs_bound "$out")"
-assert "report RBAC namespaces" "kafka" "$(report_rbac_namespaces "$out")"
+assert "hdfs-bound resources" "Job/hdfs-init CronJob/report ServiceAccount/fink-report" "$(hdfs_bound "$out")"
+assert "no report RBAC: Kafka is read natively" "" "$(report_rbac_namespaces "$out")"
 assert "report namenode from online_data_prefix" "simple-hdfs-namenode-default-0.simple-hdfs-namenode-default.hdfs:8020" "$(report_namenode "$out")"
 
 echo "== fink-broker: external HDFS"
 out=$(chart --set hdfs.external=true --set online_data_prefix=hdfs://nn.example:8020///user/185)
-assert "hdfs-bound resources" "CronJob/report ServiceAccount/fink-report Role/fink-report RoleBinding/fink-report" "$(hdfs_bound "$out")"
+assert "hdfs-bound resources" "CronJob/report ServiceAccount/fink-report" "$(hdfs_bound "$out")"
 assert "report namenode from online_data_prefix" "nn.example:8020" "$(report_namenode "$out")"
 
 echo "== fink-broker: HDFS host aliases and replication"
@@ -260,6 +270,21 @@ out=$(chart --set 'report.namenode=nn0:8020\,nn1:8020')
 assert "report namenode" "nn0:8020,nn1:8020" "$(report_namenode "$out")"
 assert "SPARK_USER kept" "185 185 185 185 185 185" \
     "$(wf_jobs "$out" '(.spec.driver.env[], .spec.executor.env[]) | select(.name == "SPARK_USER") | .value')"
+
+echo "== fink-broker: report Kafka, as the distribution"
+out=$(chart)
+assert "SASL_PLAINTEXT by default: bootstrap, protocol and topic prefix" \
+    "kafka-cluster-kafka-external-bootstrap.kafka:9094 SASL_PLAINTEXT fink_" \
+    "$(for a in --kafka-bootstrap --kafka-protocol --topic-prefix; do report_arg "$out" "$a"; done)"
+assert "SASL_PLAINTEXT: credentials from the JAAS secret" \
+    "KAFKA_SASL_USERNAME=fink-kafka-jaas/username KAFKA_SASL_PASSWORD=fink-kafka-jaas/password" \
+    "$(report_secret_env "$out")"
+out=$(chart --set distribution.kafka.kafka_security_protocol=PLAINTEXT \
+    --set distribution.kafka.out_sockets=kafka.example:24499 \
+    --set distribution.kafka.substream_prefix=k8s_fink_)
+assert "PLAINTEXT: bootstrap, protocol and topic prefix follow" "kafka.example:24499 PLAINTEXT k8s_fink_" \
+    "$(for a in --kafka-bootstrap --kafka-protocol --topic-prefix; do report_arg "$out" "$a"; done)"
+assert "PLAINTEXT: no credentials" "" "$(report_secret_env "$out")"
 
 echo "== fink-broker: distribution Kafka security"
 # Secret volume, its mount and the JAAS login option of the distribution:

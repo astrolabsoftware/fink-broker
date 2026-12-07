@@ -43,9 +43,30 @@ spec:
                 # The nightly run processes today's night
                 - '--night-offset'
                 - '0'
+                # Kafka read as the distribution writes it
+                - '--kafka-bootstrap'
+                - {{ .Values.distribution.kafka.out_sockets | quote }}
+                - '--kafka-protocol'
+                - {{ .Values.distribution.kafka.kafka_security_protocol | quote }}
+                - '--topic-prefix'
+                - {{ .Values.distribution.kafka.substream_prefix | quote }}
                 {{- with .Values.report.prodApi }}
                 # Compare each night with the production statistics
                 - '--prod-api'
                 - {{ . | quote }}
                 {{- end }}
+              {{- if eq .Values.distribution.kafka.kafka_security_protocol "SASL_PLAINTEXT" }}
+              # SCRAM credentials of the distribution, provisioned by e2e/argocd.sh
+              env:
+                - name: KAFKA_SASL_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: fink-kafka-jaas
+                      key: username
+                - name: KAFKA_SASL_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: fink-kafka-jaas
+                      key: password
+              {{- end }}
 {{- end }}

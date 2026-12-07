@@ -214,7 +214,13 @@ metadata:
     app.kubernetes.io/name: kafka
     app.kubernetes.io/part-of: fink
 type: Opaque
+# kafka-jaas.conf is mounted by the Spark distribution; username and password
+# are read as env by the report CronJob and the e2e finkctl pod. The password
+# is deliberately held twice: keep the three keys written together, from the
+# same $password, so they never diverge.
 stringData:
+  username: "$username"
+  password: "$password"
   kafka-jaas.conf: |
     // Configuration for secure kafka authentication
     KafkaClient {
