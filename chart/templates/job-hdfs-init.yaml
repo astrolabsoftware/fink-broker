@@ -15,6 +15,23 @@ spec:
         command: ["sh", "-c"]
         args:
           - |
+            # Wait until a block can be written: the namenode alone accepts
+            # mkdir/chown/chmod, but the Spark jobs started after this hook
+            # fail with "0 datanode(s) running" while no datanode is
+            # registered yet (#1286). The wait is a loop, not Job restarts,
+            # which count against backoffLimit.
+            timeout=${HDFS_INIT_TIMEOUT:-900}
+            interval=${HDFS_INIT_INTERVAL:-10}
+            deadline=$(( $(date +%s) + timeout ))
+            until hdfs dfs -fs $HDFS_URL -put -f - /.hdfs-init-probe < /dev/null; do
+              if [ "$(date +%s)" -ge "$deadline" ]; then
+                echo "ERROR: HDFS $HDFS_URL not writable after ${timeout}s" >&2
+                exit 1
+              fi
+              echo "Waiting for a writable HDFS at $HDFS_URL"
+              sleep "$interval"
+            done
+            hdfs dfs -fs $HDFS_URL -rm -f /.hdfs-init-probe || true
             hdfs dfs -fs $HDFS_URL -mkdir -p /user/185 && \
             hdfs dfs -fs $HDFS_URL -chown 185:hdfs /user/185 && \
             hdfs dfs -fs $HDFS_URL -chmod 700 /user/185
