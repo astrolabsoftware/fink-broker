@@ -363,7 +363,9 @@ cat > "$stub_dir/hdfs" <<'EOF'
 #!/bin/sh
 # Called as: hdfs dfs -fs <url> <op> ...
 echo "$4" >> "$STUB_DIR/calls"
-if [ "$4" = "-put" ]; then
+# Like the real namenode, an empty file needs no block, hence no datanode:
+# such a put always succeeds and proves nothing.
+if [ "$4" = "-put" ] && [ -n "$(cat)" ]; then
     n=$(($(cat "$STUB_DIR/puts" 2>/dev/null || echo 0) + 1))
     echo "$n" > "$STUB_DIR/puts"
     if [ "$n" -le "$FAIL_PUTS" ]; then

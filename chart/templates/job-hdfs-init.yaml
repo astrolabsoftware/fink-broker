@@ -23,7 +23,9 @@ spec:
             timeout=${HDFS_INIT_TIMEOUT:-900}
             interval=${HDFS_INIT_INTERVAL:-10}
             deadline=$(( $(date +%s) + timeout ))
-            until hdfs dfs -fs $HDFS_URL -put -f - /.hdfs-init-probe < /dev/null; do
+            # Non-empty on purpose: an empty file needs no block, so the
+            # namenode accepts it with no datanode at all.
+            until echo probe | hdfs dfs -fs $HDFS_URL -put -f - /.hdfs-init-probe; do
               if [ "$(date +%s)" -ge "$deadline" ]; then
                 echo "ERROR: HDFS $HDFS_URL not writable after ${timeout}s" >&2
                 exit 1
