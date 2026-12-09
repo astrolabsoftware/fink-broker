@@ -46,6 +46,27 @@ for pod in $(kubectl get pods -n spark -o name 2>/dev/null); do
         > "$DIAG_DIR/logs-spark-${name}.txt" 2>&1 || true
 done
 
+# Logs of every in-cluster HDFS pod: a datanode can be Running while not
+# registered with the namenode, so that writes fail with "0 datanode(s)
+# running" although no HDFS pod is abnormal
+for pod in $(kubectl get pods -n hdfs -o name 2>/dev/null); do
+    name="${pod#pod/}"
+    kubectl logs -n hdfs "$name" --all-containers=true \
+        > "$DIAG_DIR/logs-hdfs-${name}.txt" 2>&1 || true
+    kubectl logs -n hdfs "$name" --all-containers=true --previous \
+        --ignore-errors=true \
+        > "$DIAG_DIR/logs-prev-hdfs-${name}.txt" 2>&1 || true
+done
+
+# Datanodes as each namenode sees them; a standby namenode answers with its
+# HA state instead
+for pod in $(kubectl get pods -n hdfs -o name 2>/dev/null | grep namenode); do
+    name="${pod#pod/}"
+    kubectl exec -n hdfs "$name" -c namenode -- hdfs dfsadmin \
+        -fs "hdfs://${name}.simple-hdfs-namenode-default.hdfs:8020" -report \
+        > "$DIAG_DIR/dfsadmin-report-${name}.txt" 2>&1 || true
+done
+
 # Pods not in a healthy terminal or running state
 abnormal_pods=$(kubectl get pods -A --no-headers | \
     grep -v -E '[[:space:]]+(Running|Completed|Succeeded|Terminating)[[:space:]]+' | \
@@ -72,5 +93,6 @@ for ns_pod in $abnormal_pods; do
         > "$DIAG_DIR/logs-${safe_name}.txt" 2>&1 || true
 
     kubectl logs "$pod" -n "$ns" --all-containers=true --previous \
+        --ignore-errors=true \
         > "$DIAG_DIR/logs-prev-${safe_name}.txt" 2>&1 || true
 done
