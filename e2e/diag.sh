@@ -54,6 +54,7 @@ for pod in $(kubectl get pods -n hdfs -o name 2>/dev/null); do
     kubectl logs -n hdfs "$name" --all-containers=true \
         > "$DIAG_DIR/logs-hdfs-${name}.txt" 2>&1 || true
     kubectl logs -n hdfs "$name" --all-containers=true --previous \
+        --ignore-errors=true \
         > "$DIAG_DIR/logs-prev-hdfs-${name}.txt" 2>&1 || true
 done
 
@@ -92,5 +93,6 @@ for ns_pod in $abnormal_pods; do
         > "$DIAG_DIR/logs-${safe_name}.txt" 2>&1 || true
 
     kubectl logs "$pod" -n "$ns" --all-containers=true --previous \
+        --ignore-errors=true \
         > "$DIAG_DIR/logs-prev-${safe_name}.txt" 2>&1 || true
 done
