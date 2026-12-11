@@ -1,0 +1,14 @@
+{{- if eq .Values.monitoring.enabled true }}
+# Loaded by the dashboard sidecar of Grafana, which watches this label in every
+# namespace
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-spark
+  labels:
+    {{- include "fink.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  spark-jobs.json: |
+    {{- .Files.Get "files/spark-jobs.json" | nindent 4 }}
+{{- end }}

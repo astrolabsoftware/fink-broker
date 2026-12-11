@@ -19,6 +19,14 @@ ssh fink_lpc -L 3001:localhost:3001 -N
 curl http://localhost:3001
 ```
 
+With monitoring enabled, the chart deploys the `Fink Spark jobs` dashboard
+(`chart/files/spark-jobs.json`), which Grafana loads by itself: pick the run to
+look at in its `Run` selector. To change it, edit it in Grafana, then export its
+JSON to this file.
+
+The Spark and Kafka metrics published by the jobs are the ones listed in
+`chart/files/jmx-exporter.yaml`: a panel on another one needs a rule there first.
+
 ## Troubleshoot
 
 ```bash

@@ -281,6 +281,38 @@ assert "PLAINTEXT: protocol, servers and topic prefix" "PLAINTEXT kafka.example:
     "$(for a in -kafka_security_protocol -distribution_servers -substream_prefix; do
            manifest_arg "$manifest" "$a"; done)"
 
+echo "== fink-broker: monitoring"
+# Dashboards loaded by the Grafana sidecar, and the streaming metrics they show
+dashboards() {
+    echo "$1" | yq -r 'select(.kind == "ConfigMap" and .metadata.labels.grafana_dashboard == "1") | .metadata.name'
+}
+streaming_metrics() {
+    wf_jobs "$1" '.spec.sparkConf["spark.sql.streaming.metricsEnabled"]'
+}
+out=$(chart)
+assert "off by default: no dashboard, no PodMonitor" "" \
+    "$(dashboards "$out"; echo "$out" | names PodMonitor)"
+assert "off by default: no streaming metrics" "null null null" "$(streaming_metrics "$out")"
+out=$(chart --set monitoring.enabled=true)
+assert "PodMonitor" "fink-broker" "$(echo "$out" | names PodMonitor)"
+assert "dashboard" "grafana-dashboard-spark" "$(dashboards "$out")"
+assert "streaming metrics of the three jobs" "true true true" "$(streaming_metrics "$out")"
+assert "task counters of the three jobs" "true true true" \
+    "$(wf_jobs "$out" '.spec.sparkConf["spark.metrics.appStatusSource.enabled"]')"
+assert "exporter rules of the three jobs are valid YAML" "5 5 5" \
+    "$(for job in stream2raw raw2science distribution; do
+           wf_manifest "$out" "$job" | yq -r '.spec.monitoring.prometheus.configuration // ""' \
+               | yq -r '.rules | length'
+       done)"
+# A panel on a metric that no rule exports would stay empty without any error
+assert "every Spark metric of the dashboard is exported" "" \
+    "$(comm -23 \
+        <(grep -oE '(spark|kafka)_[a-z_]+' "$src_dir/chart/files/spark-jobs.json" | sort -u) \
+        <(sed -n 's/\$1/failed/; s/^    name: //p' "$src_dir/chart/files/jmx-exporter.yaml" | sort -u))"
+assert "dashboard is valid JSON" "fink-spark-jobs" \
+    "$(echo "$out" | yq -r 'select(.metadata.name == "grafana-dashboard-spark") | .data["spark-jobs.json"]' \
+       | python3 -c 'import json, sys; print(json.load(sys.stdin)["uid"])' 2>/dev/null)"
+
 echo "== fink-broker: WorkflowTemplate running a night"
 out=$(chart --set online_data_prefix=hdfs://nn.example:8020///user/185)
 assert "template name" "night" "$(echo "$out" | names WorkflowTemplate)"
