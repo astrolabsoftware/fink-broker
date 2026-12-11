@@ -262,6 +262,116 @@
       ]
     },
     {
+      "type": "timeseries",
+      "id": 17,
+      "title": "Job duration",
+      "description": "Time since the driver started, until it ended",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max by (pod) (kube_pod_completion_time{namespace=\"$namespace\",pod=~\"($run)-.*-driver\"}) or time() * (max by (pod) (kube_pod_status_phase{namespace=\"$namespace\",pod=~\"($run)-.*-driver\",phase=\"Running\"}) == 1)) - max by (pod) (kube_pod_start_time{namespace=\"$namespace\",pod=~\"($run)-.*-driver\"})",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 18,
+      "title": "Failed Spark tasks",
+      "description": "Tasks failed since the driver started, the ones that succeeded when retried included",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (pod) (spark_tasks_failed_total{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
       "type": "row",
       "id": 5,
       "title": "Memory and CPU, Python workers included",
@@ -270,7 +380,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 9
+        "y": 17
       },
       "panels": []
     },
@@ -287,7 +397,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 10
+        "y": 18
       },
       "fieldConfig": {
         "defaults": {
@@ -342,7 +452,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 10
+        "y": 18
       },
       "fieldConfig": {
         "defaults": {
@@ -397,7 +507,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 10
+        "y": 18
       },
       "fieldConfig": {
         "defaults": {
@@ -448,7 +558,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 26
       },
       "panels": []
     },
@@ -465,7 +575,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 19
+        "y": 27
       },
       "fieldConfig": {
         "defaults": {
@@ -502,7 +612,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (spark_structured_streaming_driver_inputrate_total_type_gauges{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "sum by (pod) (spark_streaming_input_rows_per_second{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -520,7 +630,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 19
+        "y": 27
       },
       "fieldConfig": {
         "defaults": {
@@ -557,7 +667,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (spark_structured_streaming_driver_processingrate_total_type_gauges{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "sum by (pod) (spark_streaming_processed_rows_per_second{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -575,7 +685,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 19
+        "y": 27
       },
       "fieldConfig": {
         "defaults": {
@@ -612,8 +722,63 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (pod) (spark_structured_streaming_driver_latency_type_gauges{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "max by (pod) (spark_streaming_batch_duration_milliseconds{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
           "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 19,
+      "title": "Alerts still to read",
+      "description": "Kafka lag of stream2raw: alerts of the ZTF topic not read yet, from the last read of each partition in the past 30 minutes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (run, topic) (min by (run, topic, partition) (label_replace(last_over_time(kafka_consumer_records_lag{namespace=\"$namespace\",pod=~\"($run)-stream2raw-.*\"}[30m]), \"run\", \"$1\", \"pod\", \"(.+)-stream2raw-.+\")))",
+          "legendFormat": "{{run}} {{topic}}"
         }
       ]
     },
@@ -626,7 +791,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 27
+        "y": 43
       },
       "panels": []
     },
@@ -643,7 +808,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 28
+        "y": 44
       },
       "fieldConfig": {
         "defaults": {
@@ -698,7 +863,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 28
+        "y": 44
       },
       "fieldConfig": {
         "defaults": {
@@ -753,7 +918,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 28
+        "y": 44
       },
       "fieldConfig": {
         "defaults": {
