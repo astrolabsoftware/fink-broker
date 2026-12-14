@@ -309,6 +309,12 @@ assert "every Spark metric of the dashboard is exported" "" \
     "$(comm -23 \
         <(grep -oE '(spark|kafka)_[a-z_]+' "$src_dir/chart/files/spark-jobs.json" | sort -u) \
         <(sed -n 's/\$1/failed/; s/^    name: //p' "$src_dir/chart/files/jmx-exporter.yaml" | sort -u))"
+# Run names do not sort by date (nightly-rerun-... > nightly-1797...): order the
+# runs by creation time, newest first, and keep that order (sort 0)
+assert "Run variable: newest run first" "0 query_result(sort_desc(" \
+    "$(python3 -c 'import json, sys
+v = [v for v in json.load(open(sys.argv[1]))["templating"]["list"] if v["name"] == "run"][0]
+print(v["sort"], v["query"]["query"][:23])' "$src_dir/chart/files/spark-jobs.json")"
 assert "dashboard is valid JSON" "fink-spark-jobs" \
     "$(echo "$out" | yq -r 'select(.metadata.name == "grafana-dashboard-spark") | .data["spark-jobs.json"]' \
        | python3 -c 'import json, sys; print(json.load(sys.stdin)["uid"])' 2>/dev/null)"
@@ -316,6 +322,8 @@ assert "dashboard is valid JSON" "fink-spark-jobs" \
 echo "== fink-broker: WorkflowTemplate running a night"
 out=$(chart --set online_data_prefix=hdfs://nn.example:8020///user/185)
 assert "template name" "night" "$(echo "$out" | names WorkflowTemplate)"
+assert "finished runs deleted after a week, Spark apps and pods with them" "604800" \
+    "$(echo "$out" | yq -r 'select(.kind == "WorkflowTemplate") | .spec.ttlStrategy.secondsAfterCompletion')"
 assert "night and mode parameters" "night mode" \
     "$(echo "$out" | yq -r 'select(.kind == "WorkflowTemplate") | .spec.arguments.parameters[].name')"
 assert "catch-up by default" "catchup" \

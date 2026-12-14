@@ -59,17 +59,17 @@
           "uid": "${datasource}"
         },
         "refresh": 2,
-        "sort": 2,
+        "sort": 0,
         "multi": true,
         "includeAll": false,
         "hide": 0,
         "options": [],
-        "definition": "label_values(kube_pod_status_phase{namespace=\"$namespace\",pod=~\".+-driver\"}, pod)",
+        "definition": "query_result(sort_desc(max by (pod) (max_over_time(kube_pod_created{namespace=\"$namespace\",pod=~\".+-driver\"}[$__range]))))",
         "query": {
-          "query": "label_values(kube_pod_status_phase{namespace=\"$namespace\",pod=~\".+-driver\"}, pod)",
+          "query": "query_result(sort_desc(max by (pod) (max_over_time(kube_pod_created{namespace=\"$namespace\",pod=~\".+-driver\"}[$__range]))))",
           "refId": "run"
         },
-        "regex": "/^(.+)-(?:stream2raw|raw2science|distribution)-driver$/"
+        "regex": "/pod=\"(.+)-(?:stream2raw|raw2science|distribution)-driver\"/"
       }
     ]
   },
