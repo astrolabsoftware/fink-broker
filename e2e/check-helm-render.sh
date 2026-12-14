@@ -337,6 +337,22 @@ assert "dashboard is valid JSON" "fink-spark-jobs" \
     "$(echo "$out" | yq -r 'select(.metadata.name == "grafana-dashboard-spark") | .data["spark-jobs.json"]' \
        | python3 -c 'import json, sys; print(json.load(sys.stdin)["uid"])' 2>/dev/null)"
 
+echo "== fink-cd: values-cc.yaml, Spark sizing (#1291)"
+values_file=$(mktemp)
+apps -f "$FINK_CD_DIR/apps/values-cc.yaml" | broker_values > "$values_file"
+rendered=$(helm template fink-broker "$src_dir/chart" -f "$values_file")
+rm -f "$values_file"
+# CPU requests from the CPU measured at CC, per job and role
+assert "CPU requests" \
+    "stream2raw/driver=100m stream2raw/executor=100m raw2science/driver=100m raw2science/executor=250m distribution/driver=150m distribution/executor=150m" \
+    "$(for job in stream2raw raw2science distribution; do
+           wf_manifest "$rendered" "$job" \
+               | yq -r --arg j "$job" '"\($j)/driver=\(.spec.driver.coreRequest)", "\($j)/executor=\(.spec.executor.coreRequest)"'
+       done)"
+# Executor at 94% of its 5600Mi limit on 2026-12-14 with 4000m
+assert "distribution memory" "driver=5000m executor=5000m" \
+    "$(wf_manifest "$rendered" distribution | yq -r '"driver=\(.spec.driver.memory)", "executor=\(.spec.executor.memory)"')"
+
 echo "== fink-broker: WorkflowTemplate running a night"
 out=$(chart --set online_data_prefix=hdfs://nn.example:8020///user/185)
 assert "template name" "night" "$(echo "$out" | names WorkflowTemplate)"
