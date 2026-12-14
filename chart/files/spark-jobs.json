@@ -366,7 +366,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (spark_tasks_failed_total{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "sum by (pod) (spark_tasks_failed_total{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\"})",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -434,7 +434,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"$namespace\",pod=~\"($run)-.*\",container!=\"\",container!=\"POD\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\",container!=\"\",container!=\"POD\"})",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -489,7 +489,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"$namespace\",pod=~\"($run)-.*\",container!=\"\",container!=\"POD\"}) / sum by (pod) (kube_pod_container_resource_limits{namespace=\"$namespace\",pod=~\"($run)-.*\",resource=\"memory\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\",container!=\"\",container!=\"POD\"}) / sum by (pod) (kube_pod_container_resource_limits{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\",resource=\"memory\"})",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -544,7 +544,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\",pod=~\"($run)-.*\",container!=\"\",container!=\"POD\"}[5m]))",
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\",container!=\"\",container!=\"POD\"}[5m]))",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -612,7 +612,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (spark_streaming_input_rows_per_second{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "sum by (pod) (spark_streaming_input_rows_per_second{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\"})",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -667,7 +667,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (spark_streaming_processed_rows_per_second{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "sum by (pod) (spark_streaming_processed_rows_per_second{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\"})",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -722,7 +722,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (pod) (spark_streaming_batch_duration_milliseconds{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "max by (pod) (spark_streaming_batch_duration_milliseconds{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\"})",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -731,7 +731,7 @@
       "type": "timeseries",
       "id": 19,
       "title": "Alerts still to read",
-      "description": "Kafka lag of stream2raw: alerts of the ZTF topic not read yet, from the last read of each partition in the past 30 minutes",
+      "description": "Kafka lag of stream2raw: alerts of the ZTF topic not read yet. Spark opens new consumers during a run: for each partition, the value of the consumer that reported last in the past 30 minutes, whatever its executor",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -777,7 +777,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (run, topic) (min by (run, topic, partition) (label_replace(last_over_time(kafka_consumer_records_lag{namespace=\"$namespace\",pod=~\"($run)-stream2raw-.*\"}[30m]), \"run\", \"$1\", \"pod\", \"(.+)-stream2raw-.+\")))",
+          "expr": "sum by (run, topic) (max by (run, topic, partition) (label_replace(last_over_time(kafka_consumer_records_lag{namespace=\"$namespace\",pod=~\"($run)-stream2raw-(driver|exec-[0-9]+)\"}[30m]), \"run\", \"$1\", \"pod\", \"(.+)-stream2raw-.+\") and (label_replace(last_over_time(timestamp(kafka_consumer_records_lag{namespace=\"$namespace\",pod=~\"($run)-stream2raw-(driver|exec-[0-9]+)\"})[30m:30s]), \"run\", \"$1\", \"pod\", \"(.+)-stream2raw-.+\") == on (run, topic, partition) group_left () max by (run, topic, partition) (label_replace(last_over_time(timestamp(kafka_consumer_records_lag{namespace=\"$namespace\",pod=~\"($run)-stream2raw-(driver|exec-[0-9]+)\"})[30m:30s]), \"run\", \"$1\", \"pod\", \"(.+)-stream2raw-.+\")))))",
           "legendFormat": "{{run}} {{topic}}"
         }
       ]
@@ -845,7 +845,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod, area) (jvm_memory_used_bytes{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "sum by (pod, area) (jvm_memory_used_bytes{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\"})",
           "legendFormat": "{{pod}} {{area}}"
         }
       ]
@@ -900,7 +900,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (rate(jvm_gc_collection_seconds_sum{namespace=\"$namespace\",pod=~\"($run)-.*\"}[5m]))",
+          "expr": "sum by (pod) (rate(jvm_gc_collection_seconds_sum{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\"}[5m]))",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -955,7 +955,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (process_open_fds{namespace=\"$namespace\",pod=~\"($run)-.*\"})",
+          "expr": "sum by (pod) (process_open_fds{namespace=\"$namespace\",pod=~\"($run)-(stream2raw|raw2science|distribution)-(driver|exec-[0-9]+)\"})",
           "legendFormat": "{{pod}}"
         }
       ]

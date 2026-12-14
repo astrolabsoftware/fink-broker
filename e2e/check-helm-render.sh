@@ -315,6 +315,24 @@ assert "Run variable: newest run first" "0 query_result(sort_desc(" \
     "$(python3 -c 'import json, sys
 v = [v for v in json.load(open(sys.argv[1]))["templating"]["list"] if v["name"] == "run"][0]
 print(v["sort"], v["query"]["query"][:23])' "$src_dir/chart/files/spark-jobs.json")"
+# Argo step pods are named <run>-<template>-<hash>: only the "Pods" panels count
+# them, on purpose (a failed step fails the run); resource panels show Spark pods
+assert "resource panels select Spark pods only" "" \
+    "$(python3 -c 'import json, sys
+def walk(ps):
+    for p in ps:
+        yield p
+        yield from walk(p.get("panels", []))
+pods = {"Pods by phase", "Failed pods", "Containers killed for lack of memory"}
+for p in walk(json.load(open(sys.argv[1]))["panels"]):
+    for t in p.get("targets", []):
+        if p["title"] not in pods and "pod=~\"($run)-.*\"" in t["expr"]:
+            print(p["title"])' "$src_dir/chart/files/spark-jobs.json")"
+# Spark opens new Kafka consumers during a run: per partition, keep the one that
+# reported last, whatever its executor
+assert "lag of the consumer that reported last" "1" \
+    "$(grep -c 'group_left () max by (run, topic, partition) (label_replace(last_over_time(timestamp(kafka_consumer_records_lag' \
+       "$src_dir/chart/files/spark-jobs.json")"
 assert "dashboard is valid JSON" "fink-spark-jobs" \
     "$(echo "$out" | yq -r 'select(.metadata.name == "grafana-dashboard-spark") | .data["spark-jobs.json"]' \
        | python3 -c 'import json, sys; print(json.load(sys.stdin)["uid"])' 2>/dev/null)"
