@@ -349,9 +349,24 @@ assert "CPU requests" \
            wf_manifest "$rendered" "$job" \
                | yq -r --arg j "$job" '"\($j)/driver=\(.spec.driver.coreRequest)", "\($j)/executor=\(.spec.executor.coreRequest)"'
        done)"
+assert "Python profiler of raw2science off at CC by default" "null" \
+    "$(apps -f "$FINK_CD_DIR/apps/values-cc.yaml" --set finkBroker.raw2science.pythonProfile=false | broker_values | yq -r '.raw2science.pythonProfile')"
+assert "Python profiler of raw2science forwarded" "true" \
+    "$(apps -f "$FINK_CD_DIR/apps/values-cc.yaml" --set finkBroker.raw2science.pythonProfile=true | broker_values | yq -r '.raw2science.pythonProfile')"
 # Executor at 94% of its 5600Mi limit on 2026-12-14 with 4000m
 assert "distribution memory" "driver=5000m executor=5000m" \
     "$(wf_manifest "$rendered" distribution | yq -r '"driver=\(.spec.driver.memory)", "executor=\(.spec.executor.memory)"')"
+
+echo "== fink-broker: Python profiler of raw2science (#1291)"
+profiled() {
+    for job in stream2raw raw2science distribution; do
+        [ "$(wf_manifest "$1" "$job" | yq -r '.spec.sparkConf["spark.python.profile"]')" = "true" ] && echo "$job"
+    done
+}
+out=$(chart --set online_data_prefix=hdfs://nn.example:8020///user/185)
+assert "off by default" "" "$(profiled "$out")"
+out=$(chart --set online_data_prefix=hdfs://nn.example:8020///user/185 --set raw2science.pythonProfile=true)
+assert "on: raw2science only" "raw2science" "$(profiled "$out")"
 
 echo "== fink-broker: WorkflowTemplate running a night"
 out=$(chart --set online_data_prefix=hdfs://nn.example:8020///user/185)

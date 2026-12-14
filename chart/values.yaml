@@ -128,6 +128,10 @@ stream2raw:
 # Parameters used to run the raw2science task
 #
 raw2science:
+  # Profile the Python UDFs (science modules) with cProfile: the time per
+  # function is printed in the driver log when the job exits. For a diagnosis
+  # only: it slows CPU-bound Python code down (see doc/monitor.md).
+  pythonProfile: false
   # driver and executor are sized/placed independently so a big executor can
   # run on a dedicated node pool while the driver stays small on the general
   # pool. Values default to the global cores/coreRequest/memory/instances.

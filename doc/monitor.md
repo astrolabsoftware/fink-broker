@@ -48,3 +48,33 @@ kubectl port-forward -n monitoring prometheus-prometheus-stack-kube-prom-prometh
 # login as admin with password prom-operator
 kubectl port-forward $(kubectl get  pods --selector=app.kubernetes.io/name=grafana -n  monitoring --output=jsonpath="{.items..metadata.name}") -n monitoring  3000 &
 ```
+
+## Profile the science modules of raw2science
+
+raw2science spends most of a batch inside the Python UDFs of the science
+modules, which Spark runs as one stage: the Spark UI and the dashboard cannot
+tell which module takes the time. The Python profiler can (#1291).
+
+```bash
+# 1. Enable it for the next runs, in git: fink-cd apps/values-<site>.yaml
+#    finkBroker:
+#      raw2science:
+#        pythonProfile: true
+#    then let Argo CD sync (or e2e/argocd.sh -i <site>). The next nightly run
+#    or catch-up is profiled. A night already done by its checkpoints reads
+#    nothing: profile a night with data.
+
+# 2. When the run has ended, read the profile in the raw2science driver log
+#    (<run>: nightly-<id> or catchup-<night>-<id>). The driver pod is kept 7 days.
+kubectl logs -n fink-broker <run>-raw2science-driver > raw2science-profile.log
+# One block per UDF, sorted by internal time then cumulative time. Network
+# waits show as cumulative time in socket/ssl/requests calls under a module.
+
+# 3. Disable it again in git (pythonProfile: false).
+```
+
+cProfile traces every Python call: CPU-bound Python code runs slower while it
+is on, network and I/O waits are not inflated. Pandas UDFs with iterators as
+input or output are not profiled (PySpark prints a warning). The profile is
+printed only if the driver exits normally (end of the night or of a
+catch-up), not if the pod is killed.
