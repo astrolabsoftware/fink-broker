@@ -1,0 +1,36 @@
+# Rules of the JMX exporter in the Spark pods. They replace the default ones of
+# the Spark operator, which publish neither the failed tasks nor the Kafka lag.
+# The JVM metrics (jvm_*, process_*) do not need any rule.
+includeObjectNames:
+  - "metrics:*"
+  - "kafka.consumer:type=consumer-fetch-manager-metrics,*"
+rules:
+  # Streaming queries (spark.sql.streaming.metricsEnabled)
+  - pattern: 'metrics<name=\S+\.driver\.spark\.streaming\.(\S+)\.inputRate-total, type=gauges><>Value'
+    name: spark_streaming_input_rows_per_second
+    type: GAUGE
+    labels:
+      query: "$1"
+  - pattern: 'metrics<name=\S+\.driver\.spark\.streaming\.(\S+)\.processingRate-total, type=gauges><>Value'
+    name: spark_streaming_processed_rows_per_second
+    type: GAUGE
+    labels:
+      query: "$1"
+  - pattern: 'metrics<name=\S+\.driver\.spark\.streaming\.(\S+)\.latency, type=gauges><>Value'
+    name: spark_streaming_batch_duration_milliseconds
+    type: GAUGE
+    labels:
+      query: "$1"
+  # Tasks (spark.metrics.appStatusSource.enabled)
+  - pattern: 'metrics<name=\S+\.driver\.appStatus\.tasks\.(failed|completed)Tasks, type=counters><>Count'
+    name: spark_tasks_$1_total
+    type: COUNTER
+  # Messages left to read in each partition. Spark opens a new consumer every
+  # time it needs one, hence the client label: without it series would collide.
+  - pattern: 'kafka.consumer<type=consumer-fetch-manager-metrics, client-id=\S+-(\d+), topic=(\S+), partition=(\d+)><>records-lag: '
+    name: kafka_consumer_records_lag
+    type: GAUGE
+    labels:
+      client: "$1"
+      topic: "$2"
+      partition: "$3"

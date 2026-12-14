@@ -11,6 +11,9 @@ metadata:
 spec:
   entrypoint: night
   serviceAccountName: fink-workflow
+  # Catch-ups are submitted by hand, out of the CronWorkflow history limits
+  ttlStrategy:
+    secondsAfterCompletion: {{ mul .Values.workflows.ttlDays 86400 }}
   arguments:
     parameters:
       # No default: a catch-up names its night (e2e/catchup.sh -n), the CI
