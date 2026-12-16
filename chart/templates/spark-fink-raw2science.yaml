@@ -6,6 +6,10 @@ arguments: {{- include "fink.commonargs" . | nindent 2 }}
 sparkConf: {{- include "fink.sparkconf" . | nindent 2 }}
   # Executors named after the run, like its driver and step pods
   spark.kubernetes.executor.podNamePrefix: "{{ "{{workflow.name}}" }}-raw2science"
+  {{- if .Values.raw2science.pythonProfile }}
+  # Time per Python UDF function, printed in the driver log at exit
+  spark.python.profile: "true"
+  {{- end }}
 driver:
   cores: {{ tpl .Values.raw2science.driver.cores . }}
   coreRequest: "{{ tpl .Values.raw2science.driver.coreRequest . }}"
