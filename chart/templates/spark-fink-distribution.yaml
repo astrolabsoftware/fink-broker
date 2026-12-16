@@ -30,6 +30,9 @@ driver:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   memory: "{{ tpl .Values.distribution.memory . }}"
+  {{- with .Values.distribution.memoryOverhead }}
+  memoryOverhead: "{{ . }}"
+  {{- end }}
   javaOptions: "-Divy.cache.dir=/tmp -Divy.home=/tmp -Dcom.amazonaws.sdk.disableCertChecking=true"
   labels:
     version: 3.5.9
@@ -43,6 +46,9 @@ executor:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   memory: "{{ tpl .Values.distribution.memory . }}"
+  {{- with .Values.distribution.memoryOverhead }}
+  memoryOverhead: "{{ . }}"
+  {{- end }}
   instances: {{ tpl .Values.distribution.instances . }}
   javaOptions: "{{ if $sasl }}-Djava.security.auth.login.config=/etc/fink-broker/kafka-jaas.conf {{ end }}-Dcom.amazonaws.sdk.disableCertChecking=true"
   labels:
