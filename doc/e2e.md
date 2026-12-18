@@ -26,7 +26,16 @@ cd fink-broker
 
 ### Install ciux
 
-Install the `ciux` tool: [ciux install guide](https://github.com/k8s-school/ciux#installation)
+Install the `ciux` version pinned in `e2e/run.sh` (`ciux_version`) and in
+`.github/workflows/e2e-common.yml` (`CIUX_VERSION`): an older `ciux` fails with
+`Error: unknown flag: --build`.
+
+```bash
+go install github.com/k8s-school/ciux@v0.0.7-rc6
+```
+
+`ciux` is installed in `$(go env GOPATH)/bin`, which must be in your `PATH`.
+See also the [ciux install guide](https://github.com/k8s-school/ciux#installation).
 
 ### Ciux Project Ignition
 
@@ -39,7 +48,7 @@ mkdir -p ~/.ciux
 export SUFFIX="noscience"
 export CIUXCONFIG=$HOME/.ciux/ciux.sh
 # Ignite the project
-ciux ignite --selector itest $PWD --suffix "$SUFFIX"
+ciux ignite --selector itest $PWD --build "$SUFFIX"
 ```
 
 ### Install pre-requisites, Fink-Alert-Simulator and Fink-Broker
