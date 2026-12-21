@@ -352,6 +352,50 @@ echo "== fink-broker: storage=s3"
 out=$(chart --set storage=s3)
 assert "hdfs-bound resources" "" "$(hdfs_bound "$out")"
 
+# hdfs-init must not complete while no datanode is registered: the namenode
+# alone accepts mkdir/chown/chmod, and Spark then fails on its first write
+# with "0 datanode(s) running" (#1286). The rendered script runs against a
+# stub hdfs whose writes fail FAIL_PUTS times.
+echo "== fink-broker: hdfs-init waits for a writable HDFS"
+hdfs_init_script=$(chart | yq -r 'select(.kind == "Job" and .metadata.name == "hdfs-init") | .spec.template.spec.containers[0].args[0]')
+stub_dir=$(mktemp -d)
+cat > "$stub_dir/hdfs" <<'EOF'
+#!/bin/sh
+# Called as: hdfs dfs -fs <url> <op> ...
+echo "$4" >> "$STUB_DIR/calls"
+# Like the real namenode, an empty file needs no block, hence no datanode:
+# such a put always succeeds and proves nothing.
+if [ "$4" = "-put" ] && [ -n "$(cat)" ]; then
+    n=$(($(cat "$STUB_DIR/puts" 2>/dev/null || echo 0) + 1))
+    echo "$n" > "$STUB_DIR/puts"
+    if [ "$n" -le "$FAIL_PUTS" ]; then
+        echo "could only be written to 0 of the 1 minReplication nodes. There are 0 datanode(s) running" >&2
+        exit 1
+    fi
+fi
+EOF
+chmod +x "$stub_dir/hdfs"
+
+# run_hdfs_init <fail_puts> <timeout> <interval>: prints "<exit code> <ops>",
+# ops joined by commas so that assert keeps their order
+run_hdfs_init() {
+    rm -f "$stub_dir/calls" "$stub_dir/puts"
+    PATH="$stub_dir:$PATH" STUB_DIR="$stub_dir" FAIL_PUTS="$1" \
+        HDFS_INIT_TIMEOUT="$2" HDFS_INIT_INTERVAL="$3" HDFS_URL="hdfs://nn:8020" \
+        sh -c "$hdfs_init_script" > /dev/null 2>&1
+    echo "$? $(paste -sd, "$stub_dir/calls" 2>/dev/null)"
+}
+
+res=$(run_hdfs_init 2 60 0)
+assert "hdfs-init exit when HDFS becomes writable" "0" "${res%% *}"
+assert "hdfs-init writes before creating /user/185" \
+    "-put,-put,-put,-rm,-mkdir,-chown,-chmod" "${res#* }"
+res=$(run_hdfs_init 1000 1 1)
+assert "hdfs-init exit when HDFS never writable" "1" "${res%% *}"
+assert "hdfs-init never creates /user/185 without a datanode" "" \
+    "$(echo "${res#* }" | tr ',' '\n' | grep -v -e '^-put$' -e '^-rm$' -e '^$')"
+rm -rf "$stub_dir"
+
 if [ "$failures" -ne 0 ]; then
     echo "$failures check(s) failed"
     exit 1
