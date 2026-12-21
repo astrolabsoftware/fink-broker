@@ -36,12 +36,12 @@ dependencies:
   - image: gitlab-registry.in2p3.fr/astrolabsoftware/fink/stackable-hadoop:v24.11.0
     labels:
       itest: "true"
-  - image: gitlab-registry.in2p3.fr/astrolabsoftware/fink/fink-deps-noscience-ztf:v3.0.1-rc9
+  - image: gitlab-registry.in2p3.fr/astrolabsoftware/fink/fink-deps-noscience-ztf:v3.0.1-rc10
     # Base image of the 'noscience' build: a new tag rebuilds the fink-broker image
     baseOf: noscience
     labels:
       build: "noscience"
-  - image: gitlab-registry.in2p3.fr/astrolabsoftware/fink/fink-deps-science-ztf:v3.0.1-rc9
+  - image: gitlab-registry.in2p3.fr/astrolabsoftware/fink/fink-deps-science-ztf:v3.0.1-rc10
     # Base image of the 'science' build: a new tag rebuilds the fink-broker image
     baseOf: science
     labels:
