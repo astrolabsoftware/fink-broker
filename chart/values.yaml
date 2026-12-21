@@ -77,6 +77,10 @@ workflows:
   guardImage: "bash:5.2"
   # Deadline of a catch-up, in hours after its guard step started.
   deadlineHours: 18
+  # Days a finished run (nightly or catch-up) is kept, with its Spark
+  # applications and pods, before Argo deletes it. Prometheus keeps 10 days: the
+  # dashboard still offers a deleted run if it falls in the selected time range.
+  ttlDays: 7
 
 report:
   enabled: false

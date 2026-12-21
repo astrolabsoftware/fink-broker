@@ -76,6 +76,12 @@ hdfs.replication aligns them with the dfs.replication of the cluster.
 {{- if and (eq .Values.storage "hdfs") .Values.hdfs.replication }}
 spark.hadoop.dfs.replication: "{{ .Values.hdfs.replication }}"
 {{- end }}
+{{- if eq .Values.monitoring.enabled true }}
+# Input rate and batch time of the streaming queries, for the JMX exporter
+spark.sql.streaming.metricsEnabled: "true"
+# Completed and failed tasks, for the JMX exporter too
+spark.metrics.appStatusSource.enabled: "true"
+{{- end }}
 {{- end }}
 
 {{/* Generate hdfs configuration */}}
