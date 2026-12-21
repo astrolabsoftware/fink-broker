@@ -278,11 +278,14 @@ PYTHON_VERSION=`python -c "import platform; print('.'.join(platform.python_versi
 
 # Package fink_broker & userfilters modules
 PYTHON_EXTRA_FILE=""
+PYTHON_EXTRA_FILE_NAME="${FINK_HOME}/dist/fink_broker-${FINK_VERSION}-py${PYTHON_VERSION}.egg"
 if [[ $DEPLOY_FINK_PYTHON == "true" ]]; then
   cd $FINK_HOME
-  python3 setup.py bdist_egg
-  PYTHON_EXTRA_FILE="--py-files ${FINK_HOME}/dist/fink_broker-${FINK_VERSION}-py${PYTHON_VERSION}.egg"
-  echo -e "${SINFO} Distributing ${PYTHON_EXTRA_FILE}"
+  if [ ! -f "$PYTHON_EXTRA_FILE_NAME" ]; then
+    python3 setup.py bdist_egg
+  fi
+  PYTHON_EXTRA_FILE="--py-files ${PYTHON_EXTRA_FILE_NAME}"
+  echo -e "${SINFO} Distributing ${PYTHON_EXTRA_FILE_NAME}"
   cd -
 fi
 
