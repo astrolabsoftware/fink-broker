@@ -182,8 +182,8 @@ fi
 # Succeed once every expected topic exists. On timeout, finkctl names the
 # missing topics.
 topics_ready () {
-  finkctl wait topics --expected-file "$expected_file" "${without[@]}" \
-    --timeout 60s -v1
+  "$DIR/finkctl-in-cluster.sh" wait topics --expected-file /dev/stdin \
+    "${without[@]}" --timeout 60s -v1 < "$expected_file"
 }
 
 # Wait for topics to be created, and check if fink-broker has not crashed in the meantime
@@ -241,7 +241,7 @@ do
       break
     fi
 done
-finkctl get topics
+"$DIR/finkctl-in-cluster.sh" get topics
 
 if [ -n "$err_msg" ]; then
   echo "$err_msg" 1>&2
