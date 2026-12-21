@@ -34,9 +34,9 @@ from fink_science.rubin.xmatch.processor import xmatch_tns
 from fink_science.rubin.xmatch.processor import crossmatch_other_catalog
 from fink_science.rubin.xmatch.processor import crossmatch_mangrove
 from fink_science.rubin.xmatch.processor import crossmatch_milliquas
-from fink_science.rubin.xmatch.utils import MANGROVE_COLS, MANGROVE_TYPES
-from fink_science.rubin.xmatch.utils import MILLIQUAS_COLS, MILLIQUAS_TYPES
-from fink_science.rubin.xmatch.utils import TNS_COLS, TNS_TYPES
+from fink_science.common.xmatch.utils import MANGROVE_COLS, MANGROVE_TYPES
+from fink_science.common.xmatch.utils import MILLIQUAS_COLS, MILLIQUAS_TYPES
+from fink_science.common.xmatch.utils import TNS_COLS, TNS_TYPES
 from fink_science.rubin.random_forest_snia.processor import (
     rfscore_rainbow_elasticc_nometa,
 )
@@ -54,14 +54,14 @@ CAT_PROPERTIES = {
         "types": ["string"],
         "distmaxarcsec": 1.0,
     },
-    "vizier:I/355/gaiadr3": {
+    "I/355/gaiadr3": {
         "kind": "cds",
         "prefix_col_out": "gaiadr3",
         "cols_out": ["DR3Name", "Plx", "e_Plx", "VarFlag"],
         "types": ["string", "float", "float", "string"],
         "distmaxarcsec": 1.0,
     },
-    "vizier:VII/292/south": {
+    "VII/292/south": {
         "kind": "cds",
         "prefix_col_out": "legacydr8",
         "cols_out": ["zphot", "e_zphot", "pstar", "fqual"],
@@ -218,7 +218,6 @@ def apply_all_xmatch(df, tns_raw_output):
                     CAT_PROPERTIES[catname]["cols_out"][0],
                 ),
                 crossmatch_other_catalog(
-                    df[alert_id],
                     df[ra],
                     df[dec],
                     F.lit(catname),

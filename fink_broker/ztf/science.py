@@ -91,7 +91,7 @@ def apply_all_xmatch(df, tns_raw_output):
     df = xmatch_cds(
         df,
         distmaxarcsec=1,
-        catalogname="vizier:I/355/gaiadr3",
+        catalogname="I/355/gaiadr3",
         cols_out=["DR3Name", "Plx", "e_Plx", "VarFlag"],
         types=["string", "float", "float", "string"],
     )
@@ -108,7 +108,7 @@ def apply_all_xmatch(df, tns_raw_output):
     df = xmatch_cds(
         df,
         distmaxarcsec=1,
-        catalogname="vizier:I/358/vclassre",
+        catalogname="I/358/vclassre",
         cols_out=["Class"],
         types=["string"],
     )
@@ -118,7 +118,7 @@ def apply_all_xmatch(df, tns_raw_output):
     _LOG.info("New processor: VSX (1.5 arcsec)")
     df = xmatch_cds(
         df,
-        catalogname="vizier:B/vsx/vsx",
+        catalogname="B/vsx/vsx",
         distmaxarcsec=1.5,
         cols_out=["Type"],
         types=["string"],
@@ -130,7 +130,7 @@ def apply_all_xmatch(df, tns_raw_output):
     _LOG.info("New processor: SPICY (1.2 arcsec)")
     df = xmatch_cds(
         df,
-        catalogname="vizier:J/ApJS/254/33/table1",
+        catalogname="J/ApJS/254/33/table1",
         distmaxarcsec=1.2,
         cols_out=["SPICY", "class"],
         types=["int", "string"],
@@ -157,7 +157,7 @@ def apply_all_xmatch(df, tns_raw_output):
     df = xmatch_cds(
         df,
         distmaxarcsec=20.0,
-        catalogname="vizier:J/A+A/706/A284/regalade",
+        catalogname="J/A+A/706/A284/regalade",
         cols_out=["R1", "R2", "PA", "z", "ezin", "RAJ2000", "DEJ2000"],
         types=["float", "float", "float", "float", "float", "float", "float"],
     )
@@ -170,7 +170,6 @@ def apply_all_xmatch(df, tns_raw_output):
     df = df.withColumn(
         "gcvs",
         crossmatch_other_catalog(
-            df[alert_id],
             df[ra],
             df[dec],
             F.lit("gcvs"),
@@ -182,7 +181,6 @@ def apply_all_xmatch(df, tns_raw_output):
     df = df.withColumn(
         "x3hsp",
         crossmatch_other_catalog(
-            df[alert_id],
             df[ra],
             df[dec],
             F.lit("3hsp"),
@@ -194,7 +192,6 @@ def apply_all_xmatch(df, tns_raw_output):
     df = df.withColumn(
         "x4lac",
         crossmatch_other_catalog(
-            df[alert_id],
             df[ra],
             df[dec],
             F.lit("4lac"),
