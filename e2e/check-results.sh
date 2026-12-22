@@ -30,7 +30,7 @@ mode="basic"
 report_timeout=600
 # Endpoint probed to tell whether the CDS xmatch service, called by the
 # science modules of fink-science, is reachable. Overridable for testing.
-CDS_XMATCH_PROBE_URL="${CDS_XMATCH_PROBE_URL:-http://cdsxmatch.u-strasbg.fr/xmatch/api/v1/sync/tables?action=getVizieRTableNames&RESPONSEFORMAT=json}"
+CDS_XMATCH_PROBE_URL="${CDS_XMATCH_PROBE_URL:-https://vizcat.cds.unistra.fr/xmatch/}"
 
 # Succeed if the CDS xmatch service answers. Redirects are followed, as the
 # Python requests library used by fink-science does.

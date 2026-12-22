@@ -18,7 +18,7 @@ import logging
 from pyspark.sql.utils import AnalysisException
 import pyspark.sql.functions as F
 
-from fink_science.ztf.xmatch.utils import MANGROVE_COLS
+from fink_science.common.xmatch.utils import MANGROVE_COLS
 from fink_science.ztf.blazar_extreme_state.processor import (
     BLAZAR_LOW_COLS,
     BLAZAR_HIGH_COLS,
