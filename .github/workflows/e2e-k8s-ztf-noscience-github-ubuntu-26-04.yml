@@ -14,6 +14,7 @@ jobs:
     with:
       suffix: "noscience"
       runner: "['ubuntu-26.04']"
+      kind_version: "v0.33.0"
     secrets:
       registry_username: ${{ secrets.REGISTRY_USERNAME }}
       registry_token: ${{ secrets.REGISTRY_TOKEN }}
